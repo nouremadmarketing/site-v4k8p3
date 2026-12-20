@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TRUS Academy — تقرير الحملات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{--bg:#0b0f19;--card:#141a2a;--card2:#1b2336;--line:#243049;--txt:#eaf0ff;--dim:#8b9ac2;
+        --accent:#3b82f6;--accent2:#22d3ee;--good:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#16233d 0%,var(--bg) 55%);color:var(--txt);
+       font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;padding:24px 18px 60px}
+  .wrap{max-width:1150px;margin:0 auto}
+  header{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+  .eyebrow{color:var(--accent2);font-size:12px;font-weight:800;letter-spacing:1px;margin-bottom:6px}
+  h1{font-size:26px;margin:0;font-weight:900}
+  .sub{color:var(--dim);font-size:13px;margin-top:6px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin-bottom:20px}
+  .kpi{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:16px}
+  .kpi .lbl{font-size:12px;color:var(--dim);font-weight:600;margin-bottom:8px}
+  .kpi .val{font-size:23px;font-weight:900;letter-spacing:-.4px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:18px}
+  .panel h2{font-size:15px;margin:0 0 14px;font-weight:800;color:#cfe0ff}
+  .chartbox{position:relative;height:320px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:11px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--dim);font-weight:700;font-size:12px}
+  tbody tr:hover{background:#182136}
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800}
+  .pill.g{background:rgba(34,197,94,.14);color:var(--good)}
+  .pill.w{background:rgba(245,158,11,.14);color:var(--warn)}
+  .pill.b{background:rgba(239,68,68,.14);color:var(--bad)}
+  .scroll{overflow-x:auto}
+  .foot{color:var(--dim);font-size:12px;text-align:center;margin-top:26px;line-height:2}
+  .foot a{color:var(--accent2);text-decoration:none}
+  @media(min-width:900px){.kpis{grid-template-columns:repeat(6,1fr)}}
+  @media(max-width:640px){body{padding:16px 12px 40px}h1{font-size:21px}.kpi .val{font-size:19px}.chartbox{height:260px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">تقرير أداء الحملات الإعلانية</div>
+      <h1>TRUS Academy</h1>
+      <div class="sub" id="period" dir="ltr" style="text-align:right"></div>
+    </div>
+    <div class="sub">Meta Ads</div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="panel">
+    <h2>الصرف مقابل الإيراد لكل حملة</h2>
+    <div class="chartbox"><canvas id="chart"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <h2>تفاصيل الحملات</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>الحملة</th><th>الشهر</th><th>الصرف</th><th>الظهور</th><th>النقرات</th><th>CTR</th>
+          <th>CPC</th><th>المحادثات</th><th>تكلفة المحادثة</th><th>الطلبات</th><th>تكلفة الطلب</th>
+          <th>الإيراد</th><th>ROAS</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="foot">
+    إعداد: نور عماد — ميديا باير ومتسوق رقمي<br>
+    <a href="tel:+201119897024" dir="ltr">0111 989 7024</a> · nouremad.marketing@gmail.com
+  </div>
+</div>
+
+<script>
+const DATA = [{"client": "TRUS Academy", "campaign": "Demo Campaign A", "month": "2026-12", "spend": 10000, "impressions": 58000, "clicks": 1160, "messages": 82, "orders": 16, "revenue": 48000}, {"client": "TRUS Academy", "campaign": "Demo Campaign B", "month": "2026-12", "spend": 7000, "impressions": 36000, "clicks": 720, "messages": 49, "orders": 9, "revenue": 27000}];
+const fmtN = n => (n||0).toLocaleString("en-US",{maximumFractionDigits:0});
+const fmtM = n => "$" + (n||0).toLocaleString("en-US",{maximumFractionDigits:2});
+const safe = (a,b) => (b>0 ? a/b : 0);
+const pct = n => (n*100).toFixed(2) + "%";
+
+const sum = k => DATA.reduce((a,r)=>a+r[k],0);
+const spend=sum("spend"), imp=sum("impressions"), clk=sum("clicks"),
+      msg=sum("messages"), ord=sum("orders"), rev=sum("revenue");
+
+const kpis = [
+  ["الصرف", fmtM(spend)], ["الإيراد", fmtM(rev)], ["ROAS", safe(rev,spend).toFixed(2)+"x"],
+  ["الظهور", fmtN(imp)], ["النقرات", fmtN(clk)], ["CTR", pct(safe(clk,imp))],
+  ["CPC", fmtM(safe(spend,clk))], ["المحادثات", fmtN(msg)], ["تكلفة المحادثة", fmtM(safe(spend,msg))],
+  ["الطلبات", fmtN(ord)], ["تكلفة الطلب", fmtM(safe(spend,ord))], ["معدل التحويل", pct(safe(ord,msg))]
+];
+document.getElementById("kpis").innerHTML = kpis.map(([l,v])=>
+  `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div></div>`).join("");
+
+document.getElementById("period").innerHTML =
+  "الفترة: " + [...new Set(DATA.map(r=>r.month))].sort().map(m=>`<span dir="ltr">${m}</span>`).join(" · ");
+
+document.getElementById("rows").innerHTML = DATA.map(r=>{
+  const roas = safe(r.revenue,r.spend);
+  const cls = roas>=3 ? "g" : roas>=1 ? "w" : "b";
+  return `<tr>
+    <td><strong>${r.campaign}</strong></td><td><span dir="ltr">${r.month}</span></td>
+    <td>${fmtM(r.spend)}</td><td>${fmtN(r.impressions)}</td><td>${fmtN(r.clicks)}</td>
+    <td>${pct(safe(r.clicks,r.impressions))}</td><td>${fmtM(safe(r.spend,r.clicks))}</td>
+    <td>${fmtN(r.messages)}</td><td>${fmtM(safe(r.spend,r.messages))}</td>
+    <td>${fmtN(r.orders)}</td><td>${fmtM(safe(r.spend,r.orders))}</td>
+    <td>${fmtM(r.revenue)}</td><td><span class="pill ${cls}">${roas.toFixed(2)}x</span></td>
+  </tr>`;
+}).join("");
+
+new Chart(document.getElementById("chart"), {
+  type:"bar",
+  data:{ labels: DATA.map(r=>r.campaign), datasets:[
+    {label:"الصرف", data:DATA.map(r=>r.spend), backgroundColor:"rgba(59,130,246,.85)", borderRadius:6},
+    {label:"الإيراد", data:DATA.map(r=>r.revenue), backgroundColor:"rgba(34,211,238,.75)", borderRadius:6}
+  ]},
+  options:{ responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:"#cfe0ff",font:{family:"Cairo",size:12}}}},
+    scales:{ x:{ticks:{color:"#8b9ac2",font:{family:"Cairo",size:11}},grid:{display:false}},
+             y:{ticks:{color:"#8b9ac2",font:{family:"Cairo",size:11}},grid:{color:"rgba(36,48,73,.7)"}} }}
+});
+</script>
+</body>
+</html>
